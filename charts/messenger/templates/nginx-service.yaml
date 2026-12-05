@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: messenger-nginx
+spec:
+  selector:
+    pod_name: nginx-pod
+  ports:
+    - name: https
+      port: 443
+      targetPort: https
