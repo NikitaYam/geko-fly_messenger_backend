@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend-deploy
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+
+  template:
+    metadata:
+      labels:
+        pod_name: backend-pod
+    spec:
+      containers:
+        - name: backend-container
+          image: messenger-backend:7ff2106
+          imagePullPolicy: IfNotPresent
+          volumeMounts:
+            - name: backend-volume
+              mountPath: /app/storage
+          ports:
+            - containerPort: 8080
+
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres-service:5432/messenger
+
+            - name: SPRING_DATASOURCE_USERNAME
+              value: postgres
+
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: password
+
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: jwt-secret
+
+            - name: ADMIN_LOGIN
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: admin-login
+
+            - name: ADMIN_DISPLAY_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: admin-display-name
+
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret
+                  key: admin-password
+
+          readinessProbe:
+            httpGet:
+              path: /api/system/ping
+              port: 8080
+
+      volumes:
+        - name: backend-volume
+          persistentVolumeClaim:
+            claimName: backend-volume
+
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:15-alpine #Берем для команды проверки
+          command:
+            - sh
+            - -c
+            - until pg_isready -h postgres-service -p 5432; do sleep 2; done
+
+  selector:
+    matchLabels:
+      pod_name: backend-pod

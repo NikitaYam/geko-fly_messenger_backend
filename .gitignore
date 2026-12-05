@@ -3,6 +3,7 @@ target/
 
 ### Секреты — не коммитить ###
 .env
+secrets/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
@@ -34,3 +35,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+###Secrets Deployment###
+/local/
+ssl/key.pem
+ssl/cert.pem
