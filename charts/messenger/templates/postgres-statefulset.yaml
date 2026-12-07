@@ -1,20 +1,26 @@
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: postgres-statefulset
+  name: {{ include "messenger.fullname" . }}-postgres
+  labels:
+    {{- include "messenger.labels" (dict "root" . "component" "postgres") | nindent 4 }}
 
 spec:
   replicas: 1
-  serviceName: postgres-headless
+  serviceName: {{ include "messenger.postgresHeadlessName" . }}
   volumeClaimTemplates:
     - metadata:
         name: postgres-data
       spec:
+        {{- if kindIs "string" .Values.postgres.persistence.storageClassName }}
+        storageClassName: {{ .Values.postgres.persistence.storageClassName | quote}}
+        {{- end}}
+
         accessModes:
           - ReadWriteOnce
         resources:
          requests:
-          storage: 1Gi
+          storage: {{ .Values.postgres.persistence.size }}
 
   updateStrategy:
     type: RollingUpdate
@@ -22,25 +28,27 @@ spec:
   template:
     metadata:
       labels:
-        pod_name: postgres-statefulset
+        {{ include "messenger.selectorLabels" (dict "root" . "component" "postgres") | nindent 8 }}
 
     spec:
       containers:
         - name: postgres-container
           image: postgres:15-alpine
+          resources:
+            {{- toYaml .Values.postgres.resources | nindent 12 }}
           ports:
             - containerPort: 5432
           env:
             - name: POSTGRES_DB
-              value: messenger
+              value: {{ .Values.postgres.database }}
 
             - name: POSTGRES_USER
-              value: postgres
+              value: {{ .Values.postgres.username }}
 
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: postgres-secret
+                  name: {{ .Values.postgres.existingSecret }}
                   key: password
 
           volumeMounts:
@@ -55,4 +63,4 @@ spec:
 
   selector:
     matchLabels:
-      pod_name: postgres-statefulset
+      {{ include "messenger.selectorLabels" (dict "root" . "component" "postgres") | nindent 6 }}

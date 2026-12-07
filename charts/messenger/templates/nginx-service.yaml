@@ -1,11 +1,13 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: messenger-nginx
+  name: {{ include "messenger.fullname" .}}-nginx
+  labels:
+    {{- include "messenger.labels" (dict "root" . "component" "nginx") | nindent 4 }}
 spec:
   selector:
-    pod_name: nginx-pod
+    {{ include "messenger.selectorLabels" (dict "root" . "component" "nginx") | nindent 4}}
   ports:
     - name: https
-      port: 443
+      port: {{ .Values.nginx.service.port }}
       targetPort: https
