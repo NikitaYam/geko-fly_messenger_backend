@@ -35,7 +35,7 @@
 - [Docker](https://docs.docker.com/get-docker/) (или Docker Desktop)
 - [minikube](https://minikube.sigs.k8s.io/docs/start/) 1.32+
 - [kubectl](https://kubernetes.io/docs/tasks/tools/)
-- [Helm](https://helm.sh/docs/intro/install/) 4.0.4 - проверенная версия
+- [Helm](https://helm.sh/docs/intro/install/) 4.0.4
 - `openssl` (есть в Linux/macOS, необходима установка в PowerShell)
 
 Все команды выполняются из корня репозитория.
