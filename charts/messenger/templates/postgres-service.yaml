@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "messenger.postgresServiceName" . }}
+  labels:
+    {{- include "messenger.labels" (dict "root" . "component" "postgres") | nindent 4 }}
+
+spec:
+  type: ClusterIP
+  selector:
+    {{ include "messenger.selectorLabels" (dict "root" . "component" "postgres") | nindent 4 }}
+
+  ports:
+    - port: {{ .Values.postgres.service.port }}
+      targetPort: 5432
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "messenger.postgresHeadlessName" . }}
+  labels:
+    {{- include "messenger.labels" (dict "root" . "component" "postgres") | nindent 4 }}
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    {{ include "messenger.selectorLabels" (dict "root" . "component" "postgres") | nindent 4 }}
+  ports:
+    - port: 5432

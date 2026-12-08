@@ -1,0 +1,106 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "messenger.fullname" . }}-backend
+  labels:
+    {{- include "messenger.labels" (dict "root" . "component" "backend") | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+
+  template:
+    metadata:
+      labels:
+        {{- include "messenger.selectorLabels" (dict "root" . "component" "backend") | nindent 8 }}
+    spec:
+      containers:
+        - name: backend-container
+          image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          resources:
+            {{- toYaml .Values.backend.resources | nindent 12 }}
+          volumeMounts:
+            - name: backend-volume
+              mountPath: /app/storage
+          ports:
+            - containerPort: 8080
+
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+
+            - name: SPRING_DATASOURCE_URL
+              value: {{ printf "jdbc:postgresql://%s:%v/%s" (include "messenger.postgresServiceName" .) .Values.postgres.service.port .Values.postgres.database }}
+
+            - name: SPRING_DATASOURCE_USERNAME
+              value: {{ .Values.postgres.username}}
+
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgres.existingSecret }}
+                  key: password
+
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.backend.existingSecret }}
+                  key: jwt-secret
+
+            - name: ADMIN_LOGIN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.backend.existingSecret }}
+                  key: admin-login
+
+            - name: ADMIN_DISPLAY_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.backend.existingSecret }}
+                  key: admin-display-name
+
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.backend.existingSecret }}
+                  key: admin-password
+
+          startupProbe:
+            httpGet:
+              path: /api/system/ping
+              port: 8080
+            periodSeconds: 5
+            failureThreshold: 24
+
+          readinessProbe:
+            httpGet:
+              path: /api/system/ping
+              port: 8080
+
+          livenessProbe:
+            httpGet:
+              path: /api/system/ping
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+
+      volumes:
+        - name: backend-volume
+          persistentVolumeClaim:
+            claimName: {{ include "messenger.backendPvcName" . }}
+
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:15-alpine #Берем для команды проверки
+          resources:
+            {{- toYaml .Values.backend.initResources | nindent 12 }}
+          command:
+            - sh
+            - -c
+            - until pg_isready -h {{include "messenger.postgresServiceName" . }} -p {{ .Values.postgres.service.port }}; do sleep 2; done
+
+  selector:
+    matchLabels:
+      {{- include "messenger.selectorLabels" (dict "root" . "component" "backend") | nindent 6 }}

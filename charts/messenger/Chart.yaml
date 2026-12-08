@@ -1,0 +1,7 @@
+apiVersion: v2
+name: messenger
+version: 0.2.0
+
+description: Развертывание мессенджера Gecko-Fly в Minikube
+type: application
+appVersion: "7ff2106"

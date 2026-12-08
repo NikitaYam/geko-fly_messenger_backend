@@ -1,0 +1,2 @@
+Команда проброса порта: kubectl --context=minikube -n {{ .Release.Namespace }} port-forward svc/{{ include "messenger.fullname" .}}-nginx 8443:https
+Адрес для проверки API: https://localhost:8443/api/system/ping

@@ -35,3 +35,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+###Secrets Deployment###
+/local/
+ssl/key.pem
+ssl/cert.pem
